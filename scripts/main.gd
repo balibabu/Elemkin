@@ -12,17 +12,17 @@ var phase := Phase.PREPARE
 var first_merge := false
 
 @onready var background: TextureRect = $Background
-@onready var field: Node2D = $Root/PlayerField
-@onready var enemy_field: Node2D = $Root/EnemyField
-@onready var battle: Battle = $Root/Battle
-@onready var hud: Control = $Root/HUD
+@onready var field: Node2D = $Stage/Root/PlayerField
+@onready var enemy_field: Node2D = $Stage/Root/EnemyField
+@onready var battle: Battle = $Stage/Root/Battle
+@onready var hud: Control = $Stage/Root/HUD
 
 func _ready() -> void:
 	randomize()
 	Engine.time_scale = 1.0
 	battle.player_field = field
 	battle.enemy_field = enemy_field
-	battle.fx_layer = $Root
+	battle.fx_layer = $Stage/Root
 	battle.ended.connect(_on_battle_ended)
 	field.sell_zone = hud.sell_zone
 	field.sold.connect(_on_sold)

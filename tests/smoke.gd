@@ -15,11 +15,16 @@ class Runner extends Node:
 		var title := get_tree().current_scene
 		_check(title != null and title.scene_file_path == "res://scenes/Title.tscn", "title scene loaded")
 		_check(title.new_button != null, "title has a new game button")
+		var menu: Control = title.get_node("Menu/Root")
+		_check(menu.global_position.x >= 0.0 and menu.global_position.y >= 0.0, "title menu is anchored inside the screen")
 		title._on_new()
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var main := get_tree().current_scene
 		_check(main != null and main.scene_file_path == "res://scenes/Main.tscn", "new game opens main scene")
+		var stage: Control = main.get_node("Stage/Root")
+		_check(stage.global_position.x >= 0.0 and stage.global_position.y >= 0.0 and stage.size == Vector2(1920, 1080), "play area is anchored inside the screen")
+		_check(main.hud.shop.get_global_rect().position.x > stage.global_position.x, "shop sits inside the play area")
 		_check(GameState.coins == 300 and GameState.level == 1, "new game starts at 300 coins, level 1")
 		_check(GameState.has_save(), "new game writes a save")
 		_check(main.enemy_field.previews.size() == Enemy.team(1).size(), "enemy preview drawn for level 1")

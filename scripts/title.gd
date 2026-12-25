@@ -19,7 +19,11 @@ func _ready() -> void:
 	root.offset_top = -540
 	root.offset_right = 960
 	root.offset_bottom = 540
-	add_child(root)
+	var layer := CanvasLayer.new()
+	layer.name = "Menu"
+	add_child(layer)
+	layer.add_child(root)
+	root.name = "Root"
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
