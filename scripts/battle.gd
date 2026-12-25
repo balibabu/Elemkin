@@ -2,14 +2,12 @@ class_name Battle
 extends Node
 
 signal ended(win: bool)
-signal surge_changed(value: float)
 
 const STEP := 1.0 / 30.0
 const MAX_FRAME := 0.5
+const PACE := 0.8
 const RAMP_AT := 30.0
 const RAMP_STEP := 1.1
-const SURGE_PER_HIT := 5.0
-const SURGE_HEAL := 0.25
 const TIDE_EVERY := 4
 const TIDE_HEAL := 1.5
 const UNIT_SCENE := preload("res://scenes/Unit.tscn")
@@ -17,19 +15,21 @@ const UNIT_SCENE := preload("res://scenes/Unit.tscn")
 var time := 0.0
 var acc := 0.0
 var running := false
-var surge := 0.0
+var survivors := 1.0
+var remaining := 1.0
 var units: Array[Unit] = []
 var shots: Array[Projectile] = []
+var start_worth := [0.0, 0.0]
 var player_field: Node2D
 var enemy_field: Node2D
-var fx_layer: Node2D
+var fx_layer: CanvasItem
 
 func start(team: Array, placement: Array) -> void:
 	time = 0.0
 	acc = 0.0
-	surge = 0.0
 	units.clear()
 	shots.clear()
+	start_worth = [0.0, 0.0]
 	running = true
 	for i in GameState.field.size():
 		if GameState.field[i] != null:
@@ -37,7 +37,8 @@ func start(team: Array, placement: Array) -> void:
 	for i in team.size():
 		var p: Dictionary = placement[i]
 		_spawn(team[i], 1, p.col, p.row, enemy_field.cell_pos(p.col, p.row))
-	surge_changed.emit(0.0)
+	for u in units:
+		start_worth[u.side] += GameState.worth({"tier": u.tier})
 
 func _spawn(data: Dictionary, side: int, col: int, row: int, pos: Vector2) -> void:
 	var u: Unit = UNIT_SCENE.instantiate()
@@ -53,7 +54,7 @@ func ramp() -> float:
 func _process(delta: float) -> void:
 	if not running:
 		return
-	acc += minf(delta, MAX_FRAME)
+	acc += minf(delta, MAX_FRAME) * PACE
 	while acc >= STEP and running:
 		tick(STEP)
 		acc -= STEP
@@ -108,8 +109,6 @@ func resolve_hit(attacker: Unit, target: Unit) -> void:
 			ally.heal(amount)
 			float_text(ally.global_position + Vector2(0, -70), "+%d" % roundi(amount), Color(0.5, 1.0, 0.6))
 			Sfx.play("heal", -10.0)
-	if attacker.side == 0:
-		add_surge(SURGE_PER_HIT)
 
 func most_hurt(side: int) -> Unit:
 	var best: Unit = null
@@ -117,21 +116,6 @@ func most_hurt(side: int) -> Unit:
 		if best == null or u.hp < best.hp:
 			best = u
 	return best
-
-func add_surge(value: float) -> void:
-	surge = minf(100.0, surge + value)
-	surge_changed.emit(surge)
-
-func use_surge() -> bool:
-	if not running or surge < 100.0:
-		return false
-	surge = 0.0
-	surge_changed.emit(0.0)
-	for u in living(0):
-		u.heal(u.max_hp * SURGE_HEAL)
-		float_text(u.global_position + Vector2(0, -70), "+25%", Color(0.5, 1.0, 0.6))
-	Sfx.play("surge")
-	return true
 
 func living(side: int) -> Array[Unit]:
 	var out: Array[Unit] = []
@@ -152,11 +136,25 @@ func _check_end() -> void:
 
 func finish(win: bool) -> void:
 	running = false
+	survivors = _share(0)
+	remaining = _share(1)
 	for p in shots:
 		if is_instance_valid(p):
 			p.queue_free()
 	shots.clear()
+	for u in units:
+		if is_instance_valid(u) and u.alive:
+			u.fade_out()
+	units.clear()
 	ended.emit(win)
+
+func _share(side: int) -> float:
+	if start_worth[side] <= 0.0:
+		return 1.0
+	var worth := 0.0
+	for u in living(side):
+		worth += GameState.worth({"tier": u.tier})
+	return worth / start_worth[side]
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:
 	if fx_layer == null:
@@ -164,7 +162,7 @@ func float_text(pos: Vector2, text: String, color: Color) -> void:
 	var l := Label.new()
 	l.text = text
 	l.z_index = 20
-	l.position = pos + Vector2(-80, -28)
+	l.position = fx_layer.get_global_transform().affine_inverse() * pos + Vector2(-80, -28)
 	l.size = Vector2(160, 56)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

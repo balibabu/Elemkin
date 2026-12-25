@@ -22,6 +22,7 @@ var alive := true
 var burn_time := 0.0
 var burn_tick := 0.0
 var burn_atk := 0.0
+var bar_fill := StyleBoxFlat.new()
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var bar: ProgressBar = $Hp
@@ -48,12 +49,12 @@ func _ready() -> void:
 	sprite.play("idle")
 	bar.max_value = max_hp
 	bar.value = hp
-	if side == 1:
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color(0.95, 0.35, 0.4)
-		fill.set_corner_radius_all(5)
-		bar.add_theme_stylebox_override("fill", fill)
-	Sprites.add_stars($Stars, tier)
+	bar_fill.set_corner_radius_all(5)
+	bar.add_theme_stylebox_override("fill", bar_fill)
+	_update_bar()
+	var label := Sprites.tier_label(tier)
+	label.position = Vector2(62, -100)
+	add_child(label)
 
 func _process(_delta: float) -> void:
 	var burning := burn_time > 0.0
@@ -71,6 +72,7 @@ func take_damage(amount: float) -> void:
 		return
 	hp = maxf(0.0, hp - amount)
 	bar.value = hp
+	_update_bar()
 	_flash(Color(1.0, 0.45, 0.45))
 	if hp <= 0.0:
 		_die()
@@ -82,7 +84,11 @@ func heal(amount: float) -> void:
 		return
 	hp = minf(max_hp, hp + amount)
 	bar.value = hp
+	_update_bar()
 	_flash(Color(0.6, 1.0, 0.6))
+
+func _update_bar() -> void:
+	bar_fill.bg_color = Color.from_hsv(0.33 * hp / max_hp, 0.8, 0.95)
 
 func apply_burn(attacker_atk: float) -> void:
 	burn_atk = attacker_atk
@@ -113,3 +119,9 @@ func _die() -> void:
 	tw.tween_property(self, "scale", Vector2(0.5, 0.5), 0.45)
 	tw.chain().tween_callback(queue_free)
 	died.emit(self)
+
+func fade_out() -> void:
+	alive = false
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(queue_free)

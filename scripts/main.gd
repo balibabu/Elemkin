@@ -5,23 +5,25 @@ signal prepare_entered
 enum Phase { PREPARE, FIGHT, RESULT }
 
 const RESULT_DELAY := 2.4
+const MEADOW_BG := preload("res://art/background_meadow.png")
+const FOREST_BG := preload("res://art/elemkin_background.png")
 
 var phase := Phase.PREPARE
 var first_merge := false
 
-@onready var field: Node2D = $PlayerField
-@onready var enemy_field: Node2D = $EnemyField
-@onready var battle: Battle = $Battle
-@onready var hud: CanvasLayer = $HUD
+@onready var background: TextureRect = $Background
+@onready var field: Node2D = $Root/PlayerField
+@onready var enemy_field: Node2D = $Root/EnemyField
+@onready var battle: Battle = $Root/Battle
+@onready var hud: Control = $Root/HUD
 
 func _ready() -> void:
 	randomize()
 	Engine.time_scale = 1.0
 	battle.player_field = field
 	battle.enemy_field = enemy_field
-	battle.fx_layer = self
+	battle.fx_layer = $Root
 	battle.ended.connect(_on_battle_ended)
-	battle.surge_changed.connect(hud.set_surge)
 	field.sell_zone = hud.sell_zone
 	field.sold.connect(_on_sold)
 	field.merge_done.connect(_on_merged)
@@ -29,7 +31,6 @@ func _ready() -> void:
 	field.hold_ended.connect(func() -> void: hud.set_sell_value(0))
 	hud.buy_requested.connect(buy)
 	hud.fight_requested.connect(fight)
-	hud.surge_requested.connect(func() -> void: battle.use_surge())
 	hud.hatch_requested.connect(hatch)
 	hud.speed_toggled.connect(set_speed)
 	hud.menu_requested.connect(_go_menu)
@@ -37,7 +38,11 @@ func _ready() -> void:
 
 func enter_prepare() -> void:
 	phase = Phase.PREPARE
+	background.texture = FOREST_BG if Enemy.is_boss(GameState.level) else MEADOW_BG
+	background.fit()
 	field.locked = false
+	field.set_show_tiles(true)
+	enemy_field.set_show_tiles(true)
 	field.refresh()
 	enemy_field.show_team(Enemy.team(GameState.level))
 	hud.set_phase(true)
@@ -75,6 +80,8 @@ func fight() -> void:
 		return
 	phase = Phase.FIGHT
 	field.locked = true
+	field.set_show_tiles(false)
+	enemy_field.set_show_tiles(false)
 	field.refresh()
 	field.hide_views()
 	enemy_field.clear()
@@ -92,7 +99,7 @@ func set_speed(on: bool) -> void:
 func _on_battle_ended(win: bool) -> void:
 	phase = Phase.RESULT
 	set_speed(false)
-	var reward := GameState.reward(win)
+	var reward := GameState.reward(win, battle.survivors, battle.remaining)
 	GameState.coins += reward
 	var egg := false
 	if win:
@@ -132,7 +139,7 @@ func _hint() -> String:
 		if GameState.level == 1:
 			return "Your team fights on its own. The front column takes the hits first."
 		if GameState.level == 3:
-			return "Tap SURGE when the bar is full to heal your whole team. x2 makes the fight faster."
+			return "Everyone revives after the fight. Losing still pays some coins; winning with survivors pays more."
 		return ""
 	if GameState.level == 1:
 		if GameState.count() == 0:

@@ -40,7 +40,7 @@ func _initialize() -> void:
 	s = Stats.stats("nova", 4)
 	check(absf(s.hp - roundf(102.5 * 11.390625)) < 0.01 and absf(s.atk - 9.5 * 11.390625) < 0.001, "nova t4 averages all four")
 	check(Stats.elements("mirage").size() == 4 and Stats.has("frost", "gale") and not Stats.has("frost", "ember"), "elements")
-	check(Stats.stars(3) == 0 and Stats.stars(4) == 1 and Stats.stars(12) == 5, "star badges")
+	check(Enemy.base_reward(1) == 120 and Enemy.base_reward(10) == 300, "base reward grows with level")
 	check(Combat.counter(["tide"], ["ember"]) == 1.4, "tide beats ember")
 	check(Combat.counter(["ember"], ["tide"]) == 0.75, "ember weak to tide")
 	check(Combat.counter(["tide"], ["stone"]) == 0.75, "tide weak to stone")

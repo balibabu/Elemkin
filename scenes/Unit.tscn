@@ -29,5 +29,3 @@ offset_bottom = -66.0
 theme_override_styles/background = SubResource("bar_bg")
 theme_override_styles/fill = SubResource("bar_fill")
 show_percentage = false
-
-[node name="Stars" type="Node2D" parent="."]

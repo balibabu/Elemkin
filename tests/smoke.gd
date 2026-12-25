@@ -40,7 +40,7 @@ class Runner extends Node:
 		main.fight()
 		await main.battle.ended
 		await get_tree().process_frame
-		_check(GameState.coins == 170 or GameState.coins == 90, "level 1 pays 120 on a win or 40 on a loss")
+		_check(GameState.coins > 50 and GameState.coins <= 170, "level 1 reward is added by survivors or enemies left")
 		await main.prepare_entered
 		_check(main.phase == main.Phase.PREPARE, "back to prepare after the result")
 		_check(Engine.time_scale == 1.0, "speed reset after the fight")

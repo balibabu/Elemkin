@@ -3,6 +3,9 @@ extends Node
 const CELLS := 12
 const START_COINS := 300
 const T2_SHOP_LEVEL := 15
+const WIN_MIN := 0.7
+const LOSS_MIN := 0.1
+const LOSS_MAX := 0.5
 
 var save_path := "user://save.json"
 var coins := START_COINS
@@ -20,14 +23,13 @@ func _notification(what: int) -> void:
 		save_game()
 
 func slots() -> int:
-	return mini(CELLS, 6 + floori((level - 1) / 4.0))
+	return CELLS
 
-func unlock_level(cell: int) -> int:
-	return maxi(1, (cell - 5) * 4 + 1)
-
-func reward(win: bool) -> int:
-	var r := 100 + 20 * level
-	return r if win else roundi(r * 0.4)
+func reward(win: bool, survivors: float, remaining: float) -> int:
+	var r := Enemy.base_reward(level)
+	if win:
+		return roundi(r * (WIN_MIN + (1.0 - WIN_MIN) * survivors))
+	return roundi(r * (LOSS_MIN + (LOSS_MAX - LOSS_MIN) * (1.0 - remaining)))
 
 func price(tier: int) -> int:
 	return 100 << (tier - 1)

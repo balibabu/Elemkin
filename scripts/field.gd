@@ -14,9 +14,14 @@ var views := {}
 var locked := false
 var sell_zone: Control = null
 var pop_cell := -1
+var show_tiles := true
 
 func _ready() -> void:
 	refresh()
+
+func set_show_tiles(on: bool) -> void:
+	show_tiles = on
+	queue_redraw()
 
 func cell_at(p: Vector2) -> int:
 	var col := floori((p.x - ORIGIN.x) / CELL)
@@ -32,18 +37,16 @@ func cell_rect(i: int) -> Rect2:
 	return Rect2(ORIGIN + Vector2(2 - i % 3, floori(i / 3.0)) * CELL, Vector2(CELL, CELL))
 
 func _draw() -> void:
+	if not show_tiles:
+		return
 	var tile: Texture2D = Sprites.icon("tile")
-	var font := ThemeDB.fallback_font
 	for i in CELLS:
 		var r := cell_rect(i)
-		var usable := i < GameState.slots()
-		draw_texture_rect(tile, r.grow(-8), false, Color.WHITE if usable else Color(0.1, 0.08, 0.2, 0.6))
-		if not usable:
-			var text := "Lv %d" % GameState.unlock_level(i)
-			draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + 10), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color(1, 1, 1, 0.55))
+		draw_texture_rect(tile, r.grow(-8), false, Color.WHITE)
 
 func refresh() -> void:
 	for node in views.values():
+		remove_child(node)
 		node.queue_free()
 	views.clear()
 	for i in CELLS:
@@ -55,6 +58,9 @@ func refresh() -> void:
 			s.scale = Vector2(0.7, 0.7)
 			add_child(s)
 			s.play("idle")
+			var label := Sprites.tier_label(u.tier)
+			label.position = Vector2(26, -116)
+			s.add_child(label)
 			views[i] = s
 			if i == pop_cell:
 				s.scale = Vector2(0.95, 0.95)
@@ -105,7 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if locked:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var p := get_global_mouse_position()
+		var g := get_global_mouse_position()
+		var p := to_local(g)
 		if event.pressed:
 			var cell := cell_at(p)
 			if cell >= 0 and GameState.field[cell] != null:
@@ -118,7 +125,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var from := held
 			held = -1
 			hold_ended.emit()
-			if over_sell_zone(p):
+			if over_sell_zone(g):
 				sell(from)
 			else:
 				drop(from, cell_at(p))
@@ -130,7 +137,7 @@ func over_sell_zone(p: Vector2) -> bool:
 	return sell_zone != null and sell_zone.is_visible_in_tree() and sell_zone.get_global_rect().has_point(p)
 
 func drop(from: int, to: int) -> void:
-	if to < 0 or to >= GameState.slots() or to == from:
+	if to < 0 or to >= CELLS or to == from:
 		return
 	var a: Dictionary = GameState.field[from]
 	var b = GameState.field[to]

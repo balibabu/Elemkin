@@ -18,12 +18,7 @@ func _ready() -> void:
 	var main: Node = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	self.main = main
-	main.battle.surge_changed.connect(_on_surge)
 	_run(main)
-
-func _on_surge(value: float) -> void:
-	if value >= 100.0:
-		main.battle.use_surge()
 
 func _run(main: Node) -> void:
 	while GameState.level <= TARGET_LEVEL and fights < MAX_FIGHTS:

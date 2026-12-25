@@ -1,14 +1,17 @@
 extends Node
 
 const DIR := "res://sfx/"
-const NAMES := ["tap", "buy", "sell", "merge", "hit", "hurt", "death", "heal", "surge", "win", "lose", "egg", "whoosh", "boss"]
+const NAMES := ["tap", "buy", "sell", "merge", "hit", "hurt", "death", "heal", "win", "lose", "egg", "whoosh", "boss"]
 const POOL := 12
 const MIN_GAP_MSEC := 45
+const SETTINGS_PATH := "user://settings.cfg"
 
 var streams := {}
 var pool: Array[AudioStreamPlayer] = []
 var last := {}
 var music: AudioStreamPlayer
+var music_on := true
+var sfx_on := true
 
 func _ready() -> void:
 	for n in NAMES:
@@ -27,9 +30,32 @@ func _ready() -> void:
 		music.stream = m
 		music.volume_db = -14.0
 		music.play()
+	_load_settings()
+	music.stream_paused = not music_on
+
+func set_music(on: bool) -> void:
+	music_on = on
+	music.stream_paused = not on
+	_save_settings()
+
+func set_sfx(on: bool) -> void:
+	sfx_on = on
+	_save_settings()
+
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		music_on = cfg.get_value("sound", "music", true)
+		sfx_on = cfg.get_value("sound", "sfx", true)
+
+func _save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("sound", "music", music_on)
+	cfg.set_value("sound", "sfx", sfx_on)
+	cfg.save(SETTINGS_PATH)
 
 func play(name: String, volume_db := 0.0) -> void:
-	if not streams.has(name):
+	if not sfx_on or not streams.has(name):
 		return
 	var now := Time.get_ticks_msec()
 	if now - int(last.get(name, -1000)) < MIN_GAP_MSEC:

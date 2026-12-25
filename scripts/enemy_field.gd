@@ -5,11 +5,18 @@ const ORIGIN := Vector2(1200, 260)
 const CELLS := 12
 
 var previews := []
+var show_tiles := true
+
+func set_show_tiles(on: bool) -> void:
+	show_tiles = on
+	queue_redraw()
 
 func cell_pos(col: int, row: int) -> Vector2:
 	return ORIGIN + Vector2(col + 0.5, row + 0.5) * CELL
 
 func _draw() -> void:
+	if not show_tiles:
+		return
 	var tile: Texture2D = Sprites.icon("tile")
 	for i in CELLS:
 		var r := Rect2(ORIGIN + Vector2(i % 3, floori(i / 3.0)) * CELL, Vector2(CELL, CELL))
@@ -27,7 +34,9 @@ func show_team(team: Array) -> void:
 		s.scale = scale
 		add_child(s)
 		s.play("idle")
-		Sprites.add_stars(s, team[i].tier)
+		var label := Sprites.tier_label(team[i].tier)
+		label.position = Vector2(26, -116)
+		s.add_child(label)
 		previews.append(s)
 
 func clear() -> void:

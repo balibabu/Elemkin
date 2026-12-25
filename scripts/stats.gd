@@ -52,6 +52,3 @@ static func stats(kind: String, tier: int) -> Dictionary:
 	if MergeRules.BASICS.has(kind) and tier >= 3:
 		m *= PURE_BONUS
 	return {"hp": roundf(b.hp * m), "atk": b.atk * m, "spd": b.spd}
-
-static func stars(tier: int) -> int:
-	return clampi(tier - 3, 0, 5)

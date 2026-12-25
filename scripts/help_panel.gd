@@ -11,8 +11,8 @@ func _init() -> void:
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(420, 30)
-	scroll.size = Vector2(1080, 1020)
+	scroll.position = Vector2(340, 30)
+	scroll.size = Vector2(1240, 1020)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var panel := PanelContainer.new()
@@ -25,9 +25,9 @@ func _init() -> void:
 	panel.add_child(v)
 	for item in lines():
 		var heading := item.begins_with("#")
-		v.add_child(UiKit.label(item.trim_prefix("#"), 30 if heading else 24, UiKit.ACCENT if heading else Color.WHITE))
+		v.add_child(UiKit.label(item.trim_prefix("#"), 40 if heading else 32, UiKit.ACCENT if heading else Color.WHITE))
 	v.add_child(UiKit.spacer(10))
-	var close := UiKit.button("Close", 32)
+	var close := UiKit.button("Close", 38)
 	close.pressed.connect(hide)
 	v.add_child(close)
 
@@ -59,8 +59,8 @@ static func lines() -> Array[String]:
 		"Ember: burn for 20% of attack each second for 3 s. Refreshes, never stacks.",
 		"Stone: takes 20% less damage. Gale: hits the enemy with the lowest HP, skipping the front line.",
 		"Stats double and a quarter per tier. Pure basics get a further x1.25 from tier 3.",
-		"#SURGE",
-		"Every hit your side lands fills the Surge bar by 5%. When it is full, tap SURGE to heal your whole team by 25%.",
+		"#REWARDS AND SPEED",
+		"Wins pay by how much of your team survives; losses pay less the more enemies are left standing.",
 		"After 30 s all damage rises 10% per second, so no fight lasts forever. x2 doubles the speed.",
 	]
 	out.append_array(tail)

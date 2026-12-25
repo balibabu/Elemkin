@@ -1,6 +1,7 @@
 extends Node2D
 
 const CONFIRM_MSEC := 3000
+const MEADOW_BG := preload("res://art/background_meadow.png")
 
 var new_button: Button
 var help_panel: HelpPanel
@@ -8,27 +9,28 @@ var confirm_at := 0
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
-	var bg := Sprite2D.new()
-	bg.texture = load("res://art/elemkin_background.png")
-	bg.position = Vector2(960, 540)
+	var bg := CoverBg.new()
+	bg.texture = MEADOW_BG
 	add_child(bg)
-	var layer := CanvasLayer.new()
-	add_child(layer)
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(root)
+	root.set_anchors_preset(Control.PRESET_CENTER)
+	root.offset_left = -960
+	root.offset_top = -540
+	root.offset_right = 960
+	root.offset_bottom = 540
+	add_child(root)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 16)
-	v.position = Vector2(660, 100)
-	v.size = Vector2(600, 880)
+	v.add_theme_constant_override("separation", 14)
+	v.position = Vector2(660, 60)
+	v.size = Vector2(600, 920)
 	root.add_child(v)
 	var title := UiKit.label("ELEMKIN", 120, UiKit.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := UiKit.label("Merge creatures. Counter the enemy. Surge to win.", 30)
+	var sub := UiKit.label("Merge creatures. Counter the enemy. Win.", 30)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var faces := HBoxContainer.new()
@@ -36,9 +38,9 @@ func _ready() -> void:
 	faces.alignment = BoxContainer.ALIGNMENT_CENTER
 	faces.add_theme_constant_override("separation", 12)
 	for kind in MergeRules.BASICS:
-		faces.add_child(UiKit.icon_rect(Sprites.face(kind, 3), Vector2(150, 150)))
+		faces.add_child(UiKit.icon_rect(Sprites.face(kind, 3), Vector2(140, 140)))
 	v.add_child(faces)
-	v.add_child(UiKit.spacer(16))
+	v.add_child(UiKit.spacer(10))
 	var has_save := GameState.has_save()
 	if has_save:
 		var cont := UiKit.button("Continue  ·  Level %d" % GameState.level, 36, UiKit.GOOD, UiKit.INK)
@@ -50,6 +52,9 @@ func _ready() -> void:
 	var help := UiKit.button("How to play", 30)
 	help.pressed.connect(func() -> void: help_panel.toggle())
 	v.add_child(help)
+	v.add_child(UiKit.spacer(6))
+	v.add_child(_toggle("Music", Sfx.music_on, func(on: bool) -> void: Sfx.set_music(on)))
+	v.add_child(_toggle("Sound effects", Sfx.sfx_on, func(on: bool) -> void: Sfx.set_sfx(on)))
 	if OS.get_name() != "Android":
 		var quit := UiKit.button("Quit", 30)
 		quit.pressed.connect(func() -> void: get_tree().quit())
@@ -61,6 +66,15 @@ func _ready() -> void:
 	root.add_child(footer)
 	help_panel = HelpPanel.new()
 	root.add_child(help_panel)
+
+func _toggle(name: String, on: bool, apply: Callable) -> Button:
+	var b := UiKit.button("%s: %s" % [name, "On" if on else "Off"], 30)
+	b.toggle_mode = true
+	b.set_pressed_no_signal(on)
+	b.toggled.connect(func(v: bool) -> void:
+		apply.call(v)
+		b.text = "%s: %s" % [name, "On" if v else "Off"])
+	return b
 
 func _start() -> void:
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")

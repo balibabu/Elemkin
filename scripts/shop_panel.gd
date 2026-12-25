@@ -3,12 +3,19 @@ extends PanelContainer
 
 signal buy(kind: String, tier: int)
 
+const FULL_TIP := "Drag a creature onto another to merge.\nDrag one onto SELL for half its value."
+const NO_ROOM_TIP := "Field full! Merge creatures, or drag one onto SELL, to make room."
+const ONE_CELL_TIP := "Only one free cell. Merging needs two of a kind,\nso sell a creature if you get stuck."
+
 var buttons := {}
 var tier2_header: Label
 var tier2_grid: GridContainer
 var tip: Label
+var sell_zone: PanelContainer
+var sell_label: Label
 
 func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", UiKit.flat(UiKit.PANEL, 20))
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -28,13 +35,19 @@ func _init() -> void:
 	for kind in MergeRules.BASICS:
 		tier2_grid.add_child(_buy_button(kind, 2))
 	v.add_child(tier2_grid)
-	tip = UiKit.label(FULL_TIP, 22, Color(1, 1, 1, 0.75))
+	tip = UiKit.label(FULL_TIP, 24, Color(1, 1, 1, 0.75))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(tip)
-
-const FULL_TIP := "Drag a creature onto another to merge.\nDrag one onto SELL for half its value."
-const NO_ROOM_TIP := "Field full! Merge creatures, or drag one onto SELL, to make room."
-const ONE_CELL_TIP := "Only one free cell. Merging needs two of a kind,\nso sell a creature if you get stuck."
+	sell_zone = PanelContainer.new()
+	sell_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sell_zone.custom_minimum_size = Vector2(0, 96)
+	sell_label = UiKit.label("SELL", 34)
+	sell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sell_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sell_zone.add_child(sell_label)
+	v.add_child(sell_zone)
+	set_sell_value(0)
 
 func _grid() -> GridContainer:
 	var g := GridContainer.new()
@@ -87,3 +100,8 @@ func refresh() -> void:
 	var free_cells := GameState.slots() - GameState.count()
 	tip.text = FULL_TIP if free_cells >= 2 else (ONE_CELL_TIP if free_cells == 1 else NO_ROOM_TIP)
 	tip.add_theme_color_override("font_color", Color(1, 1, 1, 0.75) if free_cells >= 2 else UiKit.ACCENT)
+
+func set_sell_value(value: int) -> void:
+	sell_label.text = "SELL  +%d" % value if value > 0 else "SELL"
+	sell_label.add_theme_color_override("font_color", UiKit.INK if value > 0 else Color.WHITE)
+	sell_zone.add_theme_stylebox_override("panel", UiKit.flat(UiKit.ACCENT if value > 0 else Color(0.45, 0.18, 0.25, 0.85), 16))

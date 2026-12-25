@@ -47,11 +47,15 @@ static func icon(name: String) -> Texture2D:
 static func shot(kind: String) -> Texture2D:
 	return icon(Stats.elements(kind)[0])
 
-static func add_stars(parent: Node2D, tier: int) -> void:
-	var n := Stats.stars(tier)
-	for k in n:
-		var s := Sprite2D.new()
-		s.texture = icon("star")
-		s.scale = Vector2(0.2, 0.2)
-		s.position = Vector2((k - (n - 1) * 0.5) * 34.0, 80.0)
-		parent.add_child(s)
+static func tier_label(tier: int) -> Label:
+	var l := Label.new()
+	l.text = str(tier)
+	l.size = Vector2(48, 44)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_color_override("font_color", Color("ffd23f"))
+	l.add_theme_color_override("font_outline_color", Color("241b3a"))
+	l.add_theme_constant_override("outline_size", 8)
+	return l
