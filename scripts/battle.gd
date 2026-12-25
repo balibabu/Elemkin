@@ -11,6 +11,7 @@ const RAMP_STEP := 1.1
 const UNIT_SCENE := preload("res://scenes/Unit.tscn")
 const COLS := 4
 const ARENA := Rect2(0, 0, 1920, 1080)
+const BODY := Vector2(0, 20)
 
 var time := 0.0
 var acc := 0.0
@@ -94,7 +95,7 @@ func pick_target(u: Unit) -> Unit:
 func bodies(foes: Array[Unit]) -> Array:
 	var out := []
 	for f in foes:
-		out.append({"hp": f.hp, "pos": f.global_position, "unit": f})
+		out.append({"hp": f.hp, "pos": f.global_position + BODY, "unit": f})
 	return out
 
 func first_contact(side: int, from: Vector2, to: Vector2) -> Unit:
