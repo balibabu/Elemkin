@@ -42,7 +42,7 @@ static func lines() -> Array[String]:
 	var out: Array[String] = [
 		"#HOW TO PLAY",
 		"Buy creatures, drag one onto another to merge, then press FIGHT. Drag a creature onto SELL to get half its value back.",
-		"The front column, nearest the enemy, takes the hits first. Put your Stone Turtles there.",
+		"Each creature throws at the enemy closest to it, and the shot keeps flying until it hits someone. Put your Stone Turtles nearest the enemy.",
 		"Everyone revives after every fight and a loss still pays, so you never lose your team.",
 		"Every 3 wins in a row you earn an egg. Tap the egg button to hatch a free creature.",
 		"#COUNTER WHEEL",

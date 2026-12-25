@@ -2,39 +2,39 @@ class_name Projectile
 extends Sprite2D
 
 const SPEED := 1100.0
+const LAUNCH_OFFSET := Vector2(0, -20)
 
-var attacker: Unit
-var target: Unit
 var battle: Battle
-var aim := Vector2.ZERO
+var side := 0
+var atk := 0.0
+var kind := ""
+var elements: Array = []
+var dir := Vector2.RIGHT
 
-static func launch(owner_battle: Battle, from: Unit, to: Unit, texture: Texture2D) -> Projectile:
+static func launch(owner_battle: Battle, from: Unit, aim: Vector2, texture: Texture2D) -> Projectile:
 	var p := Projectile.new()
 	p.battle = owner_battle
-	p.attacker = from
-	p.target = to
+	p.side = from.side
+	p.atk = from.atk
+	p.kind = from.kind
+	p.elements = from.elements
 	p.texture = texture
 	p.scale = Vector2(0.55, 0.55)
 	p.z_index = 5
-	p.position = from.global_position + Vector2(0, -20)
-	p.aim = to.global_position
 	owner_battle.add_child(p)
+	p.global_position = from.global_position + LAUNCH_OFFSET
+	p.dir = (aim - p.global_position).normalized()
+	p.flip_h = p.dir.x < 0.0
 	return p
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(attacker) or not attacker.alive:
-		queue_free()
-		return
-	if is_instance_valid(target) and target.alive:
-		aim = target.global_position
-	var offset := aim - global_position
-	var step := SPEED * delta
-	if offset.length() <= step:
-		global_position = aim
+	var from := global_position
+	var to := from + dir * SPEED * delta
+	var hit: Unit = battle.first_contact(side, from, to)
+	global_position = to
+	if hit != null:
 		set_process(false)
-		if is_instance_valid(target) and target.alive:
-			battle.resolve_hit(attacker, target)
+		battle.strike(hit, atk, kind, elements, side)
 		queue_free()
-		return
-	global_position += offset.normalized() * step
-	flip_h = offset.x < 0.0
+	elif not battle.arena().has_point(to):
+		queue_free()

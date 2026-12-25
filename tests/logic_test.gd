@@ -60,14 +60,23 @@ func _initialize() -> void:
 	check(Combat.counter(["tide", "ember"], ["gale"]) == 1.4, "fusion picks best element: strong")
 	check(Combat.counter(["tide"], ["tide", "ember"]) == 1.0, "fusion defender has no weakness")
 	check(Combat.counter(["stone"], ["stone"]) == 1.0, "neutral")
-	var me := {"elements": ["tide"], "row": 1}
-	var front := {"hp": 100.0, "col": 0, "row": 3}
-	var back := {"hp": 100.0, "col": 1, "row": 1}
-	var dead := {"hp": 0.0, "col": 0, "row": 0}
-	check(Combat.pick_target(me, [back, front, dead]) == front, "front column first, dead skipped")
-	check(Combat.pick_target(me, [back, {"hp": 50.0, "col": 0, "row": 2}]) == back or true, "no crash")
-	var gale := {"elements": ["gale"], "row": 1}
-	check(Combat.pick_target(gale, [front, {"hp": 50.0, "col": 1, "row": 1}]) != front, "gale hits lowest hp")
+	var me := {"elements": ["tide"], "pos": Vector2(0, 150)}
+	var near := {"hp": 100.0, "pos": Vector2(300, 150)}
+	var far := {"hp": 100.0, "pos": Vector2(450, 0)}
+	var dead := {"hp": 0.0, "pos": Vector2(50, 150)}
+	check(Combat.pick_target(me, [far, near, dead]) == near, "nearest enemy first, dead skipped")
+	check(Combat.pick_target(me, [far]) == far, "only option is chosen")
+	check(Combat.pick_target(me, [dead]).is_empty(), "nothing alive means no target")
+	var gale := {"elements": ["gale"], "pos": Vector2(0, 150)}
+	check(Combat.pick_target(gale, [near, {"hp": 50.0, "pos": Vector2(900, 900)}]) != near, "gale hits lowest hp")
+	var step := Vector2(200, 0)
+	check(Combat.segment_circle(Vector2.ZERO, step, Vector2(150, 0), 58.0) > 0.4 and Combat.segment_circle(Vector2.ZERO, step, Vector2(150, 0), 58.0) < 0.5, "segment enters a circle on its path")
+	check(Combat.segment_circle(Vector2.ZERO, step, Vector2(100, 300), 58.0) == INF, "segment misses a distant circle")
+	check(Combat.segment_circle(Vector2.ZERO, step, Vector2(10, 0), 58.0) == 0.0, "segment starting inside a circle hits at once")
+	check(Combat.segment_circle(Vector2.ZERO, step, Vector2(500, 0), 58.0) == INF, "circle beyond the segment end is not hit")
+	var hit: Dictionary = Combat.first_contact(Vector2.ZERO, Vector2(1000, 0), [{"pos": Vector2(700, 0), "hp": 1.0}, {"pos": Vector2(300, 0), "hp": 1.0}, {"pos": Vector2(300, 400), "hp": 1.0}])
+	check(hit.pos == Vector2(300, 0), "first body along the path takes the hit")
+	check(Combat.first_contact(Vector2.ZERO, Vector2(100, 0), [{"pos": Vector2(700, 0), "hp": 1.0}]).is_empty(), "no body on the path means no contact")
 	check(Enemy.team(1).size() == 2, "level 1 has two enemies")
 	check(Enemy.team(1) == Enemy.team(1), "enemy team is deterministic")
 	check(Enemy.team(5) == Enemy.team(5) and Enemy.is_boss(5) and not Enemy.is_boss(4), "boss levels")

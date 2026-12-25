@@ -137,7 +137,7 @@ func _go_menu() -> void:
 func _hint() -> String:
 	if phase == Phase.FIGHT:
 		if GameState.level == 1:
-			return "Your team fights on its own. The front column takes the hits first."
+			return "Your team fights on its own. Everyone throws at the closest enemy."
 		if GameState.level == 3:
 			return "Everyone revives after the fight. Losing still pays some coins; winning with survivors pays more."
 		return ""

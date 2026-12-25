@@ -10,6 +10,7 @@ const RAMP_AT := 30.0
 const RAMP_STEP := 1.1
 const UNIT_SCENE := preload("res://scenes/Unit.tscn")
 const COLS := 4
+const ARENA := Rect2(0, 0, 1920, 1080)
 
 var time := 0.0
 var acc := 0.0
@@ -81,25 +82,39 @@ func fire(u: Unit) -> void:
 		return
 	u.play_attack()
 	Sfx.play("whoosh", -10.0)
-	shots.append(Projectile.launch(self, u, target, Sprites.shot(u.kind)))
+	shots.append(Projectile.launch(self, u, target.global_position, Sprites.shot(u.kind)))
 
 func pick_target(u: Unit) -> Unit:
 	var foes := living(1 - u.side)
 	if foes.is_empty():
 		return null
-	return Combat.pick_target(u, foes)
+	var choice: Dictionary = Combat.pick_target({"elements": u.elements, "pos": u.global_position}, bodies(foes))
+	return choice.unit
 
-func resolve_hit(attacker: Unit, target: Unit) -> void:
-	var dmg := attacker.atk * Combat.counter(attacker.elements, target.elements)
+func bodies(foes: Array[Unit]) -> Array:
+	var out := []
+	for f in foes:
+		out.append({"hp": f.hp, "pos": f.global_position, "unit": f})
+	return out
+
+func first_contact(side: int, from: Vector2, to: Vector2) -> Unit:
+	var contact: Dictionary = Combat.first_contact(from, to, bodies(living(1 - side)))
+	return contact.unit if not contact.is_empty() else null
+
+func arena() -> Rect2:
+	return (fx_layer as Control).get_global_rect() if fx_layer is Control else ARENA
+
+func strike(target: Unit, atk: float, kind: String, elements: Array, side: int) -> void:
+	var dmg := atk * Combat.counter(elements, target.elements)
 	if Stats.has(target.kind, "stone"):
 		dmg *= Combat.ARMOR
 	dmg *= ramp()
 	target.take_damage(dmg)
 	Sfx.play("hit", -8.0)
-	var color := Color.WHITE if attacker.side == 0 else Color(1.0, 0.8, 0.8)
+	var color := Color.WHITE if side == 0 else Color(1.0, 0.8, 0.8)
 	float_text(target.global_position + Vector2(0, -70), str(roundi(dmg)), color)
-	if Stats.has(attacker.kind, "ember"):
-		target.apply_burn(attacker.atk)
+	if Stats.has(kind, "ember"):
+		target.apply_burn(atk)
 
 func living(side: int) -> Array[Unit]:
 	var out: Array[Unit] = []
