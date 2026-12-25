@@ -22,6 +22,11 @@ class Runner extends Node:
 		await get_tree().process_frame
 		var main := get_tree().current_scene
 		_check(main != null and main.scene_file_path == "res://scenes/Main.tscn", "new game opens main scene")
+		_check(Sfx.music.size() == 2 and Sfx.track == 0 and Sfx.music[0].stream.resource_path.ends_with("music_meadow.wav"), "music rotation starts with meadow")
+		Sfx._crossfade()
+		_check(Sfx.active == 1 and Sfx.track == 1 and Sfx.fading and Sfx.music[1].stream.resource_path.ends_with("music_bounce.wav"), "music crossfades to the next track")
+		Sfx._finish_fade(Sfx.music[0])
+		_check(not Sfx.fading and not Sfx.music[0].playing, "crossfade ends by stopping the old track")
 		var stage: Control = main.get_node("Stage/Root")
 		_check(stage.global_position.x >= 0.0 and stage.global_position.y >= 0.0 and stage.size == Vector2(1920, 1080), "play area is anchored inside the screen")
 		_check(main.hud.shop.get_global_rect().position.x > stage.global_position.x, "shop sits inside the play area")

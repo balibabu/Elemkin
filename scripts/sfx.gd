@@ -5,13 +5,21 @@ const NAMES := ["tap", "buy", "sell", "merge", "hit", "hurt", "death", "win", "l
 const POOL := 12
 const MIN_GAP_MSEC := 45
 const SETTINGS_PATH := "user://settings.cfg"
+const MUSIC := ["meadow", "bounce", "drive"]
+const MUSIC_DB := -14.0
+const FADE_DB := 30.0
+const FADE := 3.0
 
 var streams := {}
 var pool: Array[AudioStreamPlayer] = []
 var last := {}
-var music: AudioStreamPlayer
+var music: Array[AudioStreamPlayer] = []
 var music_on := true
 var sfx_on := true
+var track := 0
+var active := 0
+var switch_at := 0.0
+var fading := false
 
 func _ready() -> void:
 	for n in NAMES:
@@ -20,22 +28,53 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
-	music = AudioStreamPlayer.new()
-	add_child(music)
-	var m: AudioStreamWAV = load(DIR + "music_theme.wav")
-	if m != null:
-		m.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		m.loop_begin = 0
-		m.loop_end = floori(m.data.size() / 2.0)
-		music.stream = m
-		music.volume_db = -14.0
-		music.play()
+	for i in 2:
+		var m := AudioStreamPlayer.new()
+		add_child(m)
+		music.append(m)
 	_load_settings()
-	music.stream_paused = not music_on
+	_start_track(0)
+	for m in music:
+		m.stream_paused = not music_on
+
+func _process(_delta: float) -> void:
+	if fading or not music_on or music[active].stream == null:
+		return
+	if music[active].get_playback_position() >= switch_at:
+		_crossfade()
+
+func _start_track(i: int) -> void:
+	track = i
+	var p := music[active]
+	p.stream = load(DIR + "music_" + MUSIC[i] + ".wav")
+	p.volume_db = MUSIC_DB
+	p.play()
+	switch_at = p.stream.get_length() - FADE
+
+func _crossfade() -> void:
+	fading = true
+	var next := (track + 1) % MUSIC.size()
+	var incoming := music[1 - active]
+	var outgoing := music[active]
+	incoming.stream = load(DIR + "music_" + MUSIC[next] + ".wav")
+	incoming.volume_db = MUSIC_DB - FADE_DB
+	incoming.play()
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(incoming, "volume_db", MUSIC_DB, FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(outgoing, "volume_db", MUSIC_DB - FADE_DB, FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(_finish_fade.bind(outgoing))
+	active = 1 - active
+	track = next
+	switch_at = incoming.stream.get_length() - FADE
+
+func _finish_fade(p: AudioStreamPlayer) -> void:
+	p.stop()
+	fading = false
 
 func set_music(on: bool) -> void:
 	music_on = on
-	music.stream_paused = not on
+	for m in music:
+		m.stream_paused = not on
 	_save_settings()
 
 func set_sfx(on: bool) -> void:
