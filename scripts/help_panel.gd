@@ -1,6 +1,9 @@
 class_name HelpPanel
 extends Control
 
+const WIDTH := 1240.0
+const TEXT_WIDTH := 1100.0
+
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -12,7 +15,7 @@ func _init() -> void:
 	add_child(dim)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(340, 30)
-	scroll.size = Vector2(1240, 1020)
+	scroll.size = Vector2(WIDTH, 1020)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var panel := PanelContainer.new()
@@ -25,9 +28,15 @@ func _init() -> void:
 	panel.add_child(v)
 	for item in lines():
 		var heading := item.begins_with("#")
-		v.add_child(UiKit.label(item.trim_prefix("#"), 40 if heading else 32, UiKit.ACCENT if heading else Color.WHITE))
+		var l := UiKit.label(item.trim_prefix("#"), 40 if heading else 32, UiKit.ACCENT if heading else Color.WHITE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(l)
 	v.add_child(UiKit.spacer(10))
 	var close := UiKit.button("Close", 38)
+	close.custom_minimum_size = Vector2(300, 80)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(hide)
 	v.add_child(close)
 

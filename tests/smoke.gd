@@ -30,6 +30,9 @@ class Runner extends Node:
 		_check(main.enemy_field.previews.size() == Enemy.team(1).size(), "enemy preview drawn for level 1")
 		main.hud.help_panel.toggle()
 		_check(main.hud.help_panel.visible, "help panel opens")
+		await get_tree().process_frame
+		var sheet: Control = main.hud.help_panel.get_child(1).get_child(0)
+		_check(sheet.size.x <= 1240.0, "help panel wraps its text inside the screen width")
 		main.hud.help_panel.toggle()
 		main.buy("tide", 1)
 		main.buy("tide", 1)

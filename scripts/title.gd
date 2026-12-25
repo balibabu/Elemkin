@@ -27,7 +27,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 22)
 	v.position = Vector2(660, 60)
 	v.size = Vector2(600, 920)
 	root.add_child(v)
@@ -46,21 +46,28 @@ func _ready() -> void:
 	v.add_child(faces)
 	v.add_child(UiKit.spacer(10))
 	var has_save := GameState.has_save()
+	var width := 500.0
 	if has_save:
-		var cont := UiKit.button("Continue  ·  Level %d" % GameState.level, 36, UiKit.GOOD, UiKit.INK)
+		var cont := UiKit.candy_button("Continue  ·  Level %d" % GameState.level, UiKit.GOOD, Vector2(width, 96), 38, UiKit.INK)
 		cont.pressed.connect(_start)
 		v.add_child(cont)
-	new_button = UiKit.button("New Game" if not has_save else "New Game (resets progress)", 34)
+	new_button = UiKit.candy_button("New Game" if not has_save else "New Game (resets progress)", UiKit.AMBER, Vector2(width, 88), 32, UiKit.INK)
 	new_button.pressed.connect(_on_new)
 	v.add_child(new_button)
-	var help := UiKit.button("How to play", 30)
+	var help := UiKit.candy_button("How to play", UiKit.SKY, Vector2(width, 80))
 	help.pressed.connect(func() -> void: help_panel.toggle())
 	v.add_child(help)
-	v.add_child(UiKit.spacer(6))
-	v.add_child(_toggle("Music", Sfx.music_on, func(on: bool) -> void: Sfx.set_music(on)))
-	v.add_child(_toggle("Sound effects", Sfx.sfx_on, func(on: bool) -> void: Sfx.set_sfx(on)))
+	var toggles := HBoxContainer.new()
+	toggles.alignment = BoxContainer.ALIGNMENT_CENTER
+	toggles.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	toggles.add_theme_constant_override("separation", 16)
+	toggles.add_child(_toggle("Music", Sfx.music_on, func(on: bool) -> void: Sfx.set_music(on)))
+	toggles.add_child(_toggle("Sound", Sfx.sfx_on, func(on: bool) -> void: Sfx.set_sfx(on)))
+	v.add_child(toggles)
 	if OS.get_name() != "Android":
-		var quit := UiKit.button("Quit", 30)
+		var quit := UiKit.button("Quit", 26)
+		quit.custom_minimum_size = Vector2(width, 60)
+		quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		quit.pressed.connect(func() -> void: get_tree().quit())
 		v.add_child(quit)
 	var footer := UiKit.label("An offline merge battler  ·  original art and sounds", 22, Color(1, 1, 1, 0.7))
@@ -72,12 +79,16 @@ func _ready() -> void:
 	root.add_child(help_panel)
 
 func _toggle(name: String, on: bool, apply: Callable) -> Button:
-	var b := UiKit.button("%s: %s" % [name, "On" if on else "Off"], 30)
+	var b := UiKit.candy_button("", UiKit.GOOD if on else UiKit.SLATE, Vector2(242, 72), 28)
+	var paint := func(v: bool) -> void:
+		b.text = "%s: %s" % [name, "On" if v else "Off"]
+		UiKit.paint_candy(b, UiKit.GOOD if v else UiKit.SLATE)
 	b.toggle_mode = true
 	b.set_pressed_no_signal(on)
+	paint.call(on)
 	b.toggled.connect(func(v: bool) -> void:
 		apply.call(v)
-		b.text = "%s: %s" % [name, "On" if v else "Off"])
+		paint.call(v))
 	return b
 
 func _start() -> void:
