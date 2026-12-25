@@ -2,6 +2,7 @@ class_name Stats
 
 const TIER_MULT := 2.25
 const PURE_BONUS := 1.25
+const ATK_MULT := 2.0
 
 const BASE := {
 	"tide": {"hp": 100.0, "atk": 10.0, "spd": 1.2},
@@ -51,4 +52,7 @@ static func stats(kind: String, tier: int) -> Dictionary:
 	var m := pow(TIER_MULT, tier - 1)
 	if MergeRules.BASICS.has(kind) and tier >= 3:
 		m *= PURE_BONUS
-	return {"hp": roundf(b.hp * m), "atk": b.atk * m, "spd": b.spd}
+	return {"hp": roundf(b.hp * m), "atk": b.atk * pow(ATK_MULT, tier - 1), "spd": b.spd}
+
+static func attack(u: Dictionary) -> float:
+	return float(u.atk) if u.has("atk") else float(stats(u.kind, int(u.tier)).atk)

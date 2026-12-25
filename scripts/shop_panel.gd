@@ -60,7 +60,7 @@ func _grid() -> GridContainer:
 
 func _buy_button(kind: String, tier: int) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(200, 88)
+	b.custom_minimum_size = Vector2(216, 112)
 	UiKit.style_button(b, 26)
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,19 +69,19 @@ func _buy_button(kind: String, tier: int) -> Button:
 	h.offset_right = -10
 	h.add_theme_constant_override("separation", 10)
 	b.add_child(h)
-	h.add_child(UiKit.icon_rect(Sprites.face(kind, tier), Vector2(68, 68)))
+	h.add_child(UiKit.icon_rect(Sprites.face(kind, tier), Vector2(96, 96)))
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(col)
-	col.add_child(UiKit.label(Stats.display(kind), 26))
+	col.add_child(UiKit.label(Stats.display(kind), 28))
 	var price_row := HBoxContainer.new()
 	price_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	price_row.add_theme_constant_override("separation", 6)
 	col.add_child(price_row)
-	price_row.add_child(UiKit.icon_rect(Sprites.icon("coin"), Vector2(26, 26)))
-	price_row.add_child(UiKit.label(str(GameState.price(tier)), 26, UiKit.ACCENT))
+	price_row.add_child(UiKit.icon_rect(Sprites.icon("coin"), Vector2(28, 28)))
+	price_row.add_child(UiKit.label(str(GameState.price(tier)), 28, UiKit.ACCENT))
 	b.pressed.connect(func() -> void: buy.emit(kind, tier))
 	buttons["%s:%d" % [kind, tier]] = b
 	return b

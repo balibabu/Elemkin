@@ -1,8 +1,10 @@
 extends Node2D
 
-const CELL := 180
-const ORIGIN := Vector2(1200, 260)
-const CELLS := 12
+const COLS := 4
+const CELL := 160
+const ORIGIN := Vector2(1200, 200)
+const SPRITE_SCALE := 0.6
+const BOSS_SCALE := 1.15
 
 var previews := []
 var show_tiles := true
@@ -18,14 +20,14 @@ func _draw() -> void:
 	if not show_tiles:
 		return
 	var tile: Texture2D = Sprites.icon("tile")
-	for i in CELLS:
-		var r := Rect2(ORIGIN + Vector2(i % 3, floori(i / 3.0)) * CELL, Vector2(CELL, CELL))
+	for i in COLS * COLS:
+		var r := Rect2(ORIGIN + Vector2(i % COLS, floori(i / float(COLS))) * CELL, Vector2(CELL, CELL))
 		draw_texture_rect(tile, r.grow(-8), false, Color(1.0, 0.85, 0.85, 0.9))
 
 func show_team(team: Array) -> void:
 	clear()
 	var placement := Enemy.placement(GameState.level, team.size())
-	var scale := Vector2(0.7, 0.7) * (1.15 if Enemy.is_boss(GameState.level) else 1.0)
+	var scale := Vector2.ONE * SPRITE_SCALE * (BOSS_SCALE if Enemy.is_boss(GameState.level) else 1.0)
 	for i in team.size():
 		var s := AnimatedSprite2D.new()
 		s.sprite_frames = Sprites.frames(team[i].kind, team[i].tier)
@@ -35,7 +37,7 @@ func show_team(team: Array) -> void:
 		add_child(s)
 		s.play("idle")
 		var label := Sprites.tier_label(team[i].tier)
-		label.position = Vector2(26, -116)
+		label.position = Vector2(18, -100)
 		s.add_child(label)
 		previews.append(s)
 

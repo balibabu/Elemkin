@@ -8,9 +8,8 @@ const MAX_FRAME := 0.5
 const PACE := 0.8
 const RAMP_AT := 30.0
 const RAMP_STEP := 1.1
-const TIDE_EVERY := 4
-const TIDE_HEAL := 1.5
 const UNIT_SCENE := preload("res://scenes/Unit.tscn")
+const COLS := 4
 
 var time := 0.0
 var acc := 0.0
@@ -33,7 +32,7 @@ func start(team: Array, placement: Array) -> void:
 	running = true
 	for i in GameState.field.size():
 		if GameState.field[i] != null:
-			_spawn(GameState.field[i], 0, i % 3, floori(i / 3.0), player_field.cell_pos(i))
+			_spawn(GameState.field[i], 0, i % COLS, floori(i / float(COLS)), player_field.cell_pos(i))
 	for i in team.size():
 		var p: Dictionary = placement[i]
 		_spawn(team[i], 1, p.col, p.row, enemy_field.cell_pos(p.col, p.row))
@@ -96,26 +95,11 @@ func resolve_hit(attacker: Unit, target: Unit) -> void:
 		dmg *= Combat.ARMOR
 	dmg *= ramp()
 	target.take_damage(dmg)
-	attacker.hits += 1
 	Sfx.play("hit", -8.0)
 	var color := Color.WHITE if attacker.side == 0 else Color(1.0, 0.8, 0.8)
 	float_text(target.global_position + Vector2(0, -70), str(roundi(dmg)), color)
 	if Stats.has(attacker.kind, "ember"):
 		target.apply_burn(attacker.atk)
-	if Stats.has(attacker.kind, "tide") and attacker.hits % TIDE_EVERY == 0:
-		var ally := most_hurt(attacker.side)
-		if ally != null:
-			var amount := attacker.atk * TIDE_HEAL
-			ally.heal(amount)
-			float_text(ally.global_position + Vector2(0, -70), "+%d" % roundi(amount), Color(0.5, 1.0, 0.6))
-			Sfx.play("heal", -10.0)
-
-func most_hurt(side: int) -> Unit:
-	var best: Unit = null
-	for u in living(side):
-		if best == null or u.hp < best.hp:
-			best = u
-	return best
 
 func living(side: int) -> Array[Unit]:
 	var out: Array[Unit] = []

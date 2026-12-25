@@ -10,14 +10,15 @@ const RECIPES := {
 static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 	if a.tier != b.tier:
 		return {}
+	var atk := Stats.attack(a) + Stats.attack(b)
 	if a.kind == b.kind:
-		return {"kind": a.kind, "tier": a.tier + 1}
+		return {"kind": a.kind, "tier": a.tier + 1, "atk": atk}
 	var pair := [a.kind, b.kind]
 	pair.sort()
 	var key := "+".join(PackedStringArray(pair))
 	var needed := 2 if a.kind in BASICS else 3
 	if RECIPES.has(key) and a.tier == needed:
-		return {"kind": RECIPES[key], "tier": a.tier + 1}
+		return {"kind": RECIPES[key], "tier": a.tier + 1, "atk": atk}
 	return {}
 
 static func recipe_lines() -> Array[String]:

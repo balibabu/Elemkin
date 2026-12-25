@@ -14,7 +14,6 @@ var speed_button: Button
 var fight_button: Button
 var hint_label: Label
 var result_label: Label
-var preview_label: Label
 var shop: ShopPanel
 var help_panel: HelpPanel
 
@@ -27,8 +26,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top_bar()
 	shop = ShopPanel.new()
-	shop.position = Vector2(740, 150)
-	shop.size = Vector2(440, 810)
+	shop.position = Vector2(700, 150)
+	shop.size = Vector2(480, 810)
 	shop.buy.connect(func(kind: String, tier: int) -> void: buy_requested.emit(kind, tier))
 	add_child(shop)
 	_build_bottom()
@@ -74,11 +73,6 @@ func _build_top_bar() -> void:
 	menu_button.custom_minimum_size = Vector2(130, 68)
 	menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	bar.add_child(menu_button)
-	preview_label = UiKit.label("", 30)
-	preview_label.position = Vector2(1200, 204)
-	preview_label.size = Vector2(540, 50)
-	preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(preview_label)
 	hint_label = UiKit.label("", 30)
 	hint_label.position = Vector2(360, 108)
 	hint_label.size = Vector2(1200, 70)
@@ -113,9 +107,6 @@ func refresh() -> void:
 	egg_button.text = str(GameState.eggs)
 	egg_button.disabled = GameState.eggs == 0 or GameState.first_free() < 0
 	fight_button.disabled = GameState.count() == 0
-	var boss := Enemy.is_boss(GameState.level)
-	preview_label.text = "BOSS  ·  Level %d" % GameState.level if boss else "Enemy  ·  Level %d" % GameState.level
-	preview_label.add_theme_color_override("font_color", UiKit.BAD if boss else Color.WHITE)
 	shop.refresh()
 
 func set_phase(prepare: bool) -> void:

@@ -10,35 +10,43 @@ func check(cond: bool, what: String) -> void:
 func merge(a: String, ta: int, b: String, tb: int) -> Dictionary:
 	return MergeRules.merge({"kind": a, "tier": ta}, {"kind": b, "tier": tb})
 
+func expect(m: Dictionary, kind: String, tier: int, what: String) -> void:
+	check(m.get("kind") == kind and m.get("tier") == tier, what)
+
 func _initialize() -> void:
-	check(merge("tide", 2, "ember", 2) == {"kind": "steam", "tier": 3}, "tide2 + ember2 = steam3")
-	check(merge("ember", 2, "tide", 2) == {"kind": "steam", "tier": 3}, "order does not matter")
+	expect(merge("tide", 2, "ember", 2), "steam", 3, "tide2 + ember2 = steam3")
+	expect(merge("ember", 2, "tide", 2), "steam", 3, "order does not matter")
 	check(merge("tide", 1, "ember", 1).is_empty(), "tide1 + ember1 swaps")
 	check(merge("tide", 3, "ember", 3).is_empty(), "tide3 + ember3 swaps")
 	check(merge("tide", 2, "ember", 3).is_empty(), "different tiers swap")
-	check(merge("tide", 1, "tide", 1) == {"kind": "tide", "tier": 2}, "tide1 + tide1 = tide2")
-	check(merge("steam", 3, "dust", 3) == {"kind": "mirage", "tier": 4}, "steam3 + dust3 = mirage4")
+	expect(merge("tide", 1, "tide", 1), "tide", 2, "tide1 + tide1 = tide2")
+	expect(merge("steam", 3, "dust", 3), "mirage", 4, "steam3 + dust3 = mirage4")
 	check(merge("steam", 3, "bloom", 3).is_empty(), "non partner fusions swap")
-	check(merge("steam", 3, "steam", 3) == {"kind": "steam", "tier": 4}, "identical fusions merge")
-	check(merge("mirage", 4, "mirage", 4) == {"kind": "mirage", "tier": 5}, "identical legendaries merge")
+	expect(merge("steam", 3, "steam", 3), "steam", 4, "identical fusions merge")
+	expect(merge("mirage", 4, "mirage", 4), "mirage", 5, "identical legendaries merge")
 	check(merge("tide", 3, "steam", 3).is_empty(), "basic + fusion swaps")
 	for key in MergeRules.RECIPES:
 		var parts: PackedStringArray = key.split("+")
 		var tier := 2 if MergeRules.BASICS.has(parts[0]) else 3
-		check(merge(parts[0], tier, parts[1], tier) == {"kind": MergeRules.RECIPES[key], "tier": tier + 1}, "recipe " + key)
+		expect(merge(parts[0], tier, parts[1], tier), MergeRules.RECIPES[key], tier + 1, "recipe " + key)
+	check(merge("tide", 1, "tide", 1).atk == 20.0, "identical merge adds attack 10 + 10")
+	check(merge("tide", 2, "ember", 2).atk == 44.0, "fusion adds attack 20 + 24")
+	check(absf(merge("gale", 2, "stone", 2).atk - 32.0) < 0.001, "fusion adds attack 16 + 16")
+	var carry := MergeRules.merge({"kind": "tide", "tier": 2, "atk": 25.0}, {"kind": "ember", "tier": 2, "atk": 30.0})
+	check(carry.atk == 55.0, "merged attack carries stored values")
 	var s := Stats.stats("tide", 1)
 	check(s.hp == 100.0 and s.atk == 10.0 and s.spd == 1.2, "tide t1 stats")
 	s = Stats.stats("tide", 2)
-	check(absf(s.hp - 225.0) < 0.01 and absf(s.atk - 22.5) < 0.001 and s.spd == 1.2, "tide t2 stats")
+	check(absf(s.hp - 225.0) < 0.01 and absf(s.atk - 20.0) < 0.001 and s.spd == 1.2, "tide t2 stats")
 	s = Stats.stats("tide", 3)
-	check(absf(s.hp - roundf(100.0 * 5.0625 * 1.25)) < 0.01 and absf(s.atk - 10.0 * 5.0625 * 1.25) < 0.001, "tide t3 pure bonus")
+	check(absf(s.hp - roundf(100.0 * 5.0625 * 1.25)) < 0.01 and absf(s.atk - 40.0) < 0.001, "tide t3 pure bonus on hp, doubling attack")
 	s = Stats.stats("steam", 3)
-	check(absf(s.hp - roundf(90.0 * 5.0625)) < 0.01 and absf(s.atk - 11.0 * 5.0625) < 0.001, "steam t3 averages parents")
+	check(absf(s.hp - roundf(90.0 * 5.0625)) < 0.01 and absf(s.atk - 44.0) < 0.001, "steam t3 matches the sum of its parents")
 	check(absf(s.spd - 1.2) < 0.0001, "steam speed averages parents")
 	s = Stats.stats("dust", 3)
 	check(absf(s.spd - 1.1) < 0.0001, "dust speed is avg of 1.5 and 0.7")
 	s = Stats.stats("nova", 4)
-	check(absf(s.hp - roundf(102.5 * 11.390625)) < 0.01 and absf(s.atk - 9.5 * 11.390625) < 0.001, "nova t4 averages all four")
+	check(absf(s.hp - roundf(102.5 * 11.390625)) < 0.01 and absf(s.atk - 76.0) < 0.001, "nova t4 averages all four")
 	check(Stats.elements("mirage").size() == 4 and Stats.has("frost", "gale") and not Stats.has("frost", "ember"), "elements")
 	check(Enemy.base_reward(1) == 120 and Enemy.base_reward(10) == 300, "base reward grows with level")
 	check(Combat.counter(["tide"], ["ember"]) == 1.4, "tide beats ember")
@@ -66,7 +74,7 @@ func _initialize() -> void:
 		check(pl.size() == t.size(), "placement size at %d" % lvl)
 		var seen := {}
 		for p in pl:
-			check(p.col >= 0 and p.col <= 2 and p.row >= 0 and p.row <= 3, "placement range at %d" % lvl)
+			check(p.col >= 0 and p.col <= 3 and p.row >= 0 and p.row <= 3, "placement range at %d" % lvl)
 			var k := "%d:%d" % [p.col, p.row]
 			check(not seen.has(k), "no overlapping enemy cells at %d" % lvl)
 			seen[k] = true

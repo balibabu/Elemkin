@@ -55,10 +55,9 @@ static func lines() -> Array[String]:
 	out.append_array(MergeRules.recipe_lines())
 	var tail: Array[String] = [
 		"#ABILITIES",
-		"Tide: every 4th hit heals your most hurt ally by 1.5 x attack.",
 		"Ember: burn for 20% of attack each second for 3 s. Refreshes, never stacks.",
 		"Stone: takes 20% less damage. Gale: hits the enemy with the lowest HP, skipping the front line.",
-		"Stats double and a quarter per tier. Pure basics get a further x1.25 from tier 3.",
+		"Attack adds up: merging a 10 and a 15 gives 25. Health grows 2.25x per tier, basics get a further x1.25 from tier 3.",
 		"#REWARDS AND SPEED",
 		"Wins pay by how much of your team survives; losses pay less the more enemies are left standing.",
 		"After 30 s all damage rises 10% per second, so no fight lasts forever. x2 doubles the speed.",

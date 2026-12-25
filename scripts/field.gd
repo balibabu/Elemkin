@@ -5,9 +5,10 @@ signal hold_ended
 signal merge_done(kind: String, tier: int)
 signal sold(cell: int, u: Dictionary)
 
-const CELL := 180
-const ORIGIN := Vector2(180, 260)
-const CELLS := 12
+const COLS := 4
+const CELL := 160
+const ORIGIN := Vector2(40, 200)
+const SPRITE_SCALE := 0.6
 
 var held := -1
 var views := {}
@@ -26,46 +27,45 @@ func set_show_tiles(on: bool) -> void:
 func cell_at(p: Vector2) -> int:
 	var col := floori((p.x - ORIGIN.x) / CELL)
 	var row := floori((p.y - ORIGIN.y) / CELL)
-	if col < 0 or col > 2 or row < 0 or row > 3:
+	if col < 0 or col >= COLS or row < 0 or row >= COLS:
 		return -1
-	return row * 3 + (2 - col)
+	return row * COLS + (COLS - 1 - col)
 
 func cell_pos(i: int) -> Vector2:
-	return ORIGIN + Vector2(2 - i % 3 + 0.5, floori(i / 3.0) + 0.5) * CELL
+	return ORIGIN + Vector2(COLS - 1 - i % COLS + 0.5, floori(i / float(COLS)) + 0.5) * CELL
 
 func cell_rect(i: int) -> Rect2:
-	return Rect2(ORIGIN + Vector2(2 - i % 3, floori(i / 3.0)) * CELL, Vector2(CELL, CELL))
+	return Rect2(ORIGIN + Vector2(COLS - 1 - i % COLS, floori(i / float(COLS))) * CELL, Vector2(CELL, CELL))
 
 func _draw() -> void:
 	if not show_tiles:
 		return
 	var tile: Texture2D = Sprites.icon("tile")
-	for i in CELLS:
-		var r := cell_rect(i)
-		draw_texture_rect(tile, r.grow(-8), false, Color.WHITE)
+	for i in GameState.CELLS:
+		draw_texture_rect(tile, cell_rect(i).grow(-8), false, Color.WHITE)
 
 func refresh() -> void:
 	for node in views.values():
 		remove_child(node)
 		node.queue_free()
 	views.clear()
-	for i in CELLS:
+	for i in GameState.CELLS:
 		var u = GameState.field[i]
 		if u != null:
 			var s := AnimatedSprite2D.new()
 			s.sprite_frames = Sprites.frames(u.kind, u.tier)
 			s.position = cell_pos(i)
-			s.scale = Vector2(0.7, 0.7)
+			s.scale = Vector2.ONE * SPRITE_SCALE
 			add_child(s)
 			s.play("idle")
 			var label := Sprites.tier_label(u.tier)
-			label.position = Vector2(26, -116)
+			label.position = Vector2(18, -100)
 			s.add_child(label)
 			views[i] = s
 			if i == pop_cell:
-				s.scale = Vector2(0.95, 0.95)
+				s.scale = Vector2.ONE * (SPRITE_SCALE + 0.25)
 				var tw := s.create_tween()
-				tw.tween_property(s, "scale", Vector2(0.7, 0.7), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(s, "scale", Vector2.ONE * SPRITE_SCALE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pop_cell = -1
 	held = -1
 	queue_redraw()
@@ -80,10 +80,10 @@ func merge_all() -> int:
 	var last_result := {}
 	while again:
 		again = false
-		for i in CELLS:
+		for i in GameState.CELLS:
 			if GameState.field[i] == null:
 				continue
-			for j in range(i + 1, CELLS):
+			for j in range(i + 1, GameState.CELLS):
 				if GameState.field[j] == null:
 					continue
 				var result := MergeRules.merge(GameState.field[i], GameState.field[j])
@@ -118,7 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if cell >= 0 and GameState.field[cell] != null:
 				held = cell
 				views[held].z_index = 10
-				views[held].scale = Vector2(0.8, 0.8)
+				views[held].scale = Vector2.ONE * (SPRITE_SCALE + 0.1)
 				Sfx.play("tap", -8.0)
 				hold_started.emit(cell)
 		elif held >= 0:
@@ -137,7 +137,7 @@ func over_sell_zone(p: Vector2) -> bool:
 	return sell_zone != null and sell_zone.is_visible_in_tree() and sell_zone.get_global_rect().has_point(p)
 
 func drop(from: int, to: int) -> void:
-	if to < 0 or to >= CELLS or to == from:
+	if to < 0 or to >= GameState.CELLS or to == from:
 		return
 	var a: Dictionary = GameState.field[from]
 	var b = GameState.field[to]

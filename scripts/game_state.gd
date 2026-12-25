@@ -1,6 +1,7 @@
 extends Node
 
-const CELLS := 12
+const CELLS := 16
+const LEGACY_CELLS := 12
 const START_COINS := 300
 const T2_SHOP_LEVEL := 15
 const WIN_MIN := 0.7
@@ -79,13 +80,16 @@ func load_game() -> void:
 	if not has_save():
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
-	if d == null or not d is Dictionary or not d.has("field") or d.field.size() != CELLS:
+	if d == null or not d is Dictionary or not d.has("field"):
+		return
+	if d.field.size() != CELLS and d.field.size() != LEGACY_CELLS:
 		return
 	coins = int(d.coins)
 	level = int(d.level)
 	streak = int(d.streak)
 	eggs = int(d.get("eggs", 0))
 	field = d.field
+	field.resize(CELLS)
 	for u in field:
 		if u != null:
 			u.tier = int(u.tier)

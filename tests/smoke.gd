@@ -37,7 +37,7 @@ class Runner extends Node:
 		_check(GameState.count() == 3 and GameState.coins == 0, "three buys spend 300 coins")
 		_check(main.hud.shop.buttons["tide:1"].disabled, "shop disabled when coins are 0")
 		main.field.drop(0, 1)
-		_check(GameState.field[0] == null and GameState.field[1] == {"kind": "tide", "tier": 2}, "drag tide onto tide merges to tier 2")
+		_check(GameState.field[0] == null and GameState.field[1].kind == "tide" and GameState.field[1].tier == 2 and GameState.field[1].atk == 20.0, "drag tide onto tide merges to tier 2 with added attack")
 		main.field.sell(2)
 		_check(GameState.count() == 1 and GameState.coins == 50, "selling a tier 1 returns 50")
 		main.hatch()

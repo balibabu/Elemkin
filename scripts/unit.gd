@@ -5,6 +5,7 @@ signal died(unit: Unit)
 
 const BURN_TIME := 3.0
 const BURN_RATIO := 0.2
+const SPRITE_SCALE := 0.6
 
 var side := 0
 var col := 0
@@ -17,7 +18,6 @@ var max_hp := 1.0
 var atk := 1.0
 var spd := 1.0
 var cooldown := 0.0
-var hits := 0
 var alive := true
 var burn_time := 0.0
 var burn_tick := 0.0
@@ -34,7 +34,7 @@ func setup(data: Dictionary, side_: int, col_: int, row_: int, delay: float) -> 
 	var s := Stats.stats(kind, tier)
 	max_hp = s.hp
 	hp = s.hp
-	atk = s.atk
+	atk = Stats.attack(data)
 	spd = s.spd
 	side = side_
 	col = col_
@@ -44,7 +44,7 @@ func setup(data: Dictionary, side_: int, col_: int, row_: int, delay: float) -> 
 func _ready() -> void:
 	sprite.sprite_frames = Sprites.frames(kind, tier)
 	sprite.flip_h = side == 1
-	sprite.scale = Vector2(0.7, 0.7)
+	sprite.scale = Vector2.ONE * SPRITE_SCALE
 	sprite.animation_finished.connect(_on_animation_finished)
 	sprite.play("idle")
 	bar.max_value = max_hp
@@ -53,7 +53,7 @@ func _ready() -> void:
 	bar.add_theme_stylebox_override("fill", bar_fill)
 	_update_bar()
 	var label := Sprites.tier_label(tier)
-	label.position = Vector2(62, -100)
+	label.position = Vector2(-104, -100)
 	add_child(label)
 
 func _process(_delta: float) -> void:
@@ -78,14 +78,6 @@ func take_damage(amount: float) -> void:
 		_die()
 	elif sprite.animation != &"attack":
 		sprite.play("hurt")
-
-func heal(amount: float) -> void:
-	if not alive:
-		return
-	hp = minf(max_hp, hp + amount)
-	bar.value = hp
-	_update_bar()
-	_flash(Color(0.6, 1.0, 0.6))
 
 func _update_bar() -> void:
 	bar_fill.bg_color = Color.from_hsv(0.33 * hp / max_hp, 0.8, 0.95)

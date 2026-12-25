@@ -1,7 +1,7 @@
 extends Node
 
 const DIR := "res://sfx/"
-const NAMES := ["tap", "buy", "sell", "merge", "hit", "hurt", "death", "heal", "win", "lose", "egg", "whoosh", "boss"]
+const NAMES := ["tap", "buy", "sell", "merge", "hit", "hurt", "death", "win", "lose", "egg", "whoosh", "boss"]
 const POOL := 12
 const MIN_GAP_MSEC := 45
 const SETTINGS_PATH := "user://settings.cfg"
