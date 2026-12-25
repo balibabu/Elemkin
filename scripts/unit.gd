@@ -5,7 +5,7 @@ signal died(unit: Unit)
 
 const BURN_TIME := 3.0
 const BURN_RATIO := 0.2
-const SPRITE_SCALE := 0.6
+const SPRITE_SCALE := 0.57
 
 var side := 0
 var col := 0
@@ -31,11 +31,10 @@ func setup(data: Dictionary, side_: int, col_: int, row_: int, delay: float) -> 
 	kind = data.kind
 	tier = int(data.tier)
 	elements = Stats.elements(kind)
-	var s := Stats.stats(kind, tier)
-	max_hp = s.hp
-	hp = s.hp
+	max_hp = Stats.health(data)
+	hp = max_hp
 	atk = Stats.attack(data)
-	spd = s.spd
+	spd = Stats.stats(kind, tier).spd
 	side = side_
 	col = col_
 	row = row_

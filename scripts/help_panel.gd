@@ -57,7 +57,7 @@ static func lines() -> Array[String]:
 		"#ABILITIES",
 		"Ember: burn for 20% of attack each second for 3 s. Refreshes, never stacks.",
 		"Stone: takes 20% less damage. Gale: hits the enemy with the lowest HP, skipping the front line.",
-		"Attack adds up: merging a 10 and a 15 gives 25. Health grows 2.25x per tier, basics get a further x1.25 from tier 3.",
+		"Stats add up: merging a 10 and a 15 gives 25, and health works the same way. Both double per tier.",
 		"#REWARDS AND SPEED",
 		"Wins pay by how much of your team survives; losses pay less the more enemies are left standing.",
 		"After 30 s all damage rises 10% per second, so no fight lasts forever. x2 doubles the speed.",

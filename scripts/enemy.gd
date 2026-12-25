@@ -1,7 +1,7 @@
 class_name Enemy
 
 const MAX_UNITS := 10
-const EXPECTED_WIN := 0.85
+const EXPECTED_WIN := 0.75
 const COL_WEIGHTS := [0.4, 0.3, 0.2, 0.1]
 const ROW_WEIGHTS := [0.15, 0.35, 0.35, 0.15]
 

@@ -88,8 +88,8 @@ func _spacer() -> Control:
 
 func _build_bottom() -> void:
 	fight_button = UiKit.button("FIGHT", 44, UiKit.ACCENT, UiKit.INK)
-	fight_button.position = Vector2(810, 980)
-	fight_button.size = Vector2(300, 84)
+	fight_button.position = Vector2(810, 996)
+	fight_button.size = Vector2(300, 76)
 	fight_button.pressed.connect(func() -> void: fight_requested.emit())
 	add_child(fight_button)
 	result_label = UiKit.label("", 72)

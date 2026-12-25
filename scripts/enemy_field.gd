@@ -1,9 +1,9 @@
 extends Node2D
 
 const COLS := 4
-const CELL := 160
-const ORIGIN := Vector2(1200, 200)
-const SPRITE_SCALE := 0.6
+const CELL := 150
+const ORIGIN := Vector2(1200, 390)
+const SPRITE_SCALE := 0.57
 const BOSS_SCALE := 1.15
 
 var previews := []

@@ -6,9 +6,9 @@ signal merge_done(kind: String, tier: int)
 signal sold(cell: int, u: Dictionary)
 
 const COLS := 4
-const CELL := 160
-const ORIGIN := Vector2(40, 200)
-const SPRITE_SCALE := 0.6
+const CELL := 150
+const ORIGIN := Vector2(60, 390)
+const SPRITE_SCALE := 0.57
 
 var held := -1
 var views := {}
