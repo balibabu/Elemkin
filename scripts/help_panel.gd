@@ -1,8 +1,16 @@
 class_name HelpPanel
 extends Control
 
-const WIDTH := 1240.0
-const TEXT_WIDTH := 1100.0
+const SHEET := Vector2(1240, 1020)
+const SWIPE := 80.0
+
+var pages: Array[Control] = []
+var index := 0
+var heading: Label
+var counter: Label
+var prev: Button
+var next: Button
+var press_at := Vector2.ZERO
 
 func _init() -> void:
 	visible = false
@@ -13,32 +21,73 @@ func _init() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(340, 30)
-	scroll.size = Vector2(WIDTH, 1020)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PANEL, 22, 26, UiKit.ACCENT, 3))
-	scroll.add_child(panel)
+	var sheet := PanelContainer.new()
+	sheet.custom_minimum_size = SHEET
+	sheet.position = Vector2((1920.0 - SHEET.x) / 2.0, 30)
+	sheet.size = SHEET
+	sheet.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PANEL, 26, 28, UiKit.ACCENT, 3))
+	add_child(sheet)
 	var v := VBoxContainer.new()
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 8)
-	panel.add_child(v)
-	for item in lines():
-		var heading := item.begins_with("#")
-		var l := UiKit.label(item.trim_prefix("#"), 40 if heading else 32, UiKit.ACCENT if heading else Color.WHITE)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(l)
-	v.add_child(UiKit.spacer(10))
-	var close := UiKit.button("Close", 38)
-	close.custom_minimum_size = Vector2(300, 80)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_theme_constant_override("separation", 12)
+	sheet.add_child(v)
+	v.add_child(_header())
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2(SHEET.x - 56.0, 820)
+	stage.mouse_filter = Control.MOUSE_FILTER_PASS
+	stage.gui_input.connect(_on_stage_input)
+	v.add_child(stage)
+	for i in HelpPages.TITLES.size():
+		var page := HelpPages.build(i)
+		stage.add_child(page)
+		pages.append(page)
+	v.add_child(_nav())
+	_show(0)
+
+func _header() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading = UiKit.label("", 44, UiKit.ACCENT)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(heading)
+	var close := UiKit.candy_button("Close", UiKit.SLATE, Vector2(200, 72), 28)
 	close.pressed.connect(hide)
-	v.add_child(close)
+	h.add_child(close)
+	return h
+
+func _nav() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 24)
+	prev = UiKit.candy_button("<", UiKit.SKY, Vector2(120, 72), 36)
+	prev.pressed.connect(func() -> void: _show(index - 1))
+	h.add_child(prev)
+	counter = UiKit.label("", 32)
+	counter.custom_minimum_size = Vector2(160, 72)
+	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(counter)
+	next = UiKit.candy_button(">", UiKit.SKY, Vector2(120, 72), 36)
+	next.pressed.connect(func() -> void: _show(index + 1))
+	h.add_child(next)
+	return h
+
+func _show(i: int) -> void:
+	index = clampi(i, 0, pages.size() - 1)
+	for p in pages.size():
+		pages[p].visible = p == index
+	heading.text = HelpPages.TITLES[index]
+	counter.text = "%d / %d" % [index + 1, pages.size()]
+	prev.disabled = index == 0
+	next.disabled = index == pages.size() - 1
+
+func _on_stage_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			press_at = event.position
+		elif absf(event.position.x - press_at.x) > SWIPE:
+			_show(index + 1 if event.position.x < press_at.x else index - 1)
 
 func _on_dim_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
@@ -46,30 +95,3 @@ func _on_dim_input(event: InputEvent) -> void:
 
 func toggle() -> void:
 	visible = not visible
-
-static func lines() -> Array[String]:
-	var out: Array[String] = [
-		"#HOW TO PLAY",
-		"Buy creatures, drag one onto another to merge, then press FIGHT. Drag a creature onto SELL to get half its value back.",
-		"Each creature throws at the enemy closest to it, and the shot keeps flying until it hits someone. Put your Stone Turtles nearest the enemy.",
-		"Everyone revives after every fight and a loss still pays, so you never lose your team.",
-		"Every 3 wins in a row you earn an egg. Tap the egg button to hatch a free creature.",
-		"#COUNTER WHEEL",
-		"Tide beats Ember, Ember beats Gale, Gale beats Stone, Stone beats Tide.",
-		"A strong hit does x1.4 damage and a weak hit x0.75. Burn ignores counters and Stone's armour.",
-		"Fusions and legendaries have no weakness and hit with whichever of their elements works best.",
-		"#RECIPES",
-		"Merge two tier 2 basics, or two tier 3 partner fusions. Identical creatures always merge into the next tier.",
-	]
-	out.append_array(MergeRules.recipe_lines())
-	var tail: Array[String] = [
-		"#ABILITIES",
-		"Ember: burn for 20% of attack each second for 3 s. Refreshes, never stacks.",
-		"Stone: takes 20% less damage. Gale: hits the enemy with the lowest HP, skipping the front line.",
-		"Stats add up: merging a 10 and a 15 gives 25, and health works the same way. Both double per tier.",
-		"#REWARDS AND SPEED",
-		"Wins pay by how much of your team survives; losses pay less the more enemies are left standing.",
-		"After 30 s all damage rises 10% per second, so no fight lasts forever. x2 doubles the speed.",
-	]
-	out.append_array(tail)
-	return out
