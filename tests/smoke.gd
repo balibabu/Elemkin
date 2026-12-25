@@ -1,0 +1,57 @@
+extends Node
+
+func _ready() -> void:
+	get_tree().root.add_child.call_deferred(Runner.new())
+
+class Runner extends Node:
+	var fails := 0
+
+	func _ready() -> void:
+		GameState.save_path = "user://smoke_save.json"
+		DirAccess.remove_absolute(GameState.save_path)
+		get_tree().change_scene_to_file("res://scenes/Title.tscn")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var title := get_tree().current_scene
+		_check(title != null and title.scene_file_path == "res://scenes/Title.tscn", "title scene loaded")
+		_check(title.new_button != null, "title has a new game button")
+		title._on_new()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var main := get_tree().current_scene
+		_check(main != null and main.scene_file_path == "res://scenes/Main.tscn", "new game opens main scene")
+		_check(GameState.coins == 300 and GameState.level == 1, "new game starts at 300 coins, level 1")
+		_check(GameState.has_save(), "new game writes a save")
+		_check(main.enemy_field.previews.size() == Enemy.team(1).size(), "enemy preview drawn for level 1")
+		main.hud.help_panel.toggle()
+		_check(main.hud.help_panel.visible, "help panel opens")
+		main.hud.help_panel.toggle()
+		main.buy("tide", 1)
+		main.buy("tide", 1)
+		main.buy("ember", 1)
+		_check(GameState.count() == 3 and GameState.coins == 0, "three buys spend 300 coins")
+		_check(main.hud.shop.buttons["tide:1"].disabled, "shop disabled when coins are 0")
+		main.field.drop(0, 1)
+		_check(GameState.field[0] == null and GameState.field[1] == {"kind": "tide", "tier": 2}, "drag tide onto tide merges to tier 2")
+		main.field.sell(2)
+		_check(GameState.count() == 1 and GameState.coins == 50, "selling a tier 1 returns 50")
+		main.hatch()
+		_check(GameState.eggs == 0, "no egg to hatch")
+		main.fight()
+		await main.battle.ended
+		await get_tree().process_frame
+		_check(GameState.coins == 170 or GameState.coins == 90, "level 1 pays 120 on a win or 40 on a loss")
+		await main.prepare_entered
+		_check(main.phase == main.Phase.PREPARE, "back to prepare after the result")
+		_check(Engine.time_scale == 1.0, "speed reset after the fight")
+		main.set_speed(true)
+		_check(Engine.time_scale == 2.0 and main.hud.speed_button.button_pressed, "x2 toggles time scale")
+		main.set_speed(false)
+		print("RESULT: ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
+		DirAccess.remove_absolute(GameState.save_path)
+		get_tree().quit(fails)
+
+	func _check(cond: bool, what: String) -> void:
+		if not cond:
+			fails += 1
+			print("FAIL: ", what)

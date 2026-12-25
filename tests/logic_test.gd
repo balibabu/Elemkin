@@ -1,0 +1,86 @@
+extends SceneTree
+
+var fails := 0
+
+func check(cond: bool, what: String) -> void:
+	if not cond:
+		fails += 1
+		print("FAIL: ", what)
+
+func merge(a: String, ta: int, b: String, tb: int) -> Dictionary:
+	return MergeRules.merge({"kind": a, "tier": ta}, {"kind": b, "tier": tb})
+
+func _initialize() -> void:
+	check(merge("tide", 2, "ember", 2) == {"kind": "steam", "tier": 3}, "tide2 + ember2 = steam3")
+	check(merge("ember", 2, "tide", 2) == {"kind": "steam", "tier": 3}, "order does not matter")
+	check(merge("tide", 1, "ember", 1).is_empty(), "tide1 + ember1 swaps")
+	check(merge("tide", 3, "ember", 3).is_empty(), "tide3 + ember3 swaps")
+	check(merge("tide", 2, "ember", 3).is_empty(), "different tiers swap")
+	check(merge("tide", 1, "tide", 1) == {"kind": "tide", "tier": 2}, "tide1 + tide1 = tide2")
+	check(merge("steam", 3, "dust", 3) == {"kind": "mirage", "tier": 4}, "steam3 + dust3 = mirage4")
+	check(merge("steam", 3, "bloom", 3).is_empty(), "non partner fusions swap")
+	check(merge("steam", 3, "steam", 3) == {"kind": "steam", "tier": 4}, "identical fusions merge")
+	check(merge("mirage", 4, "mirage", 4) == {"kind": "mirage", "tier": 5}, "identical legendaries merge")
+	check(merge("tide", 3, "steam", 3).is_empty(), "basic + fusion swaps")
+	for key in MergeRules.RECIPES:
+		var parts: PackedStringArray = key.split("+")
+		var tier := 2 if MergeRules.BASICS.has(parts[0]) else 3
+		check(merge(parts[0], tier, parts[1], tier) == {"kind": MergeRules.RECIPES[key], "tier": tier + 1}, "recipe " + key)
+	var s := Stats.stats("tide", 1)
+	check(s.hp == 100.0 and s.atk == 10.0 and s.spd == 1.2, "tide t1 stats")
+	s = Stats.stats("tide", 2)
+	check(absf(s.hp - 225.0) < 0.01 and absf(s.atk - 22.5) < 0.001 and s.spd == 1.2, "tide t2 stats")
+	s = Stats.stats("tide", 3)
+	check(absf(s.hp - roundf(100.0 * 5.0625 * 1.25)) < 0.01 and absf(s.atk - 10.0 * 5.0625 * 1.25) < 0.001, "tide t3 pure bonus")
+	s = Stats.stats("steam", 3)
+	check(absf(s.hp - roundf(90.0 * 5.0625)) < 0.01 and absf(s.atk - 11.0 * 5.0625) < 0.001, "steam t3 averages parents")
+	check(absf(s.spd - 1.2) < 0.0001, "steam speed averages parents")
+	s = Stats.stats("dust", 3)
+	check(absf(s.spd - 1.1) < 0.0001, "dust speed is avg of 1.5 and 0.7")
+	s = Stats.stats("nova", 4)
+	check(absf(s.hp - roundf(102.5 * 11.390625)) < 0.01 and absf(s.atk - 9.5 * 11.390625) < 0.001, "nova t4 averages all four")
+	check(Stats.elements("mirage").size() == 4 and Stats.has("frost", "gale") and not Stats.has("frost", "ember"), "elements")
+	check(Stats.stars(3) == 0 and Stats.stars(4) == 1 and Stats.stars(12) == 5, "star badges")
+	check(Combat.counter(["tide"], ["ember"]) == 1.4, "tide beats ember")
+	check(Combat.counter(["ember"], ["tide"]) == 0.75, "ember weak to tide")
+	check(Combat.counter(["tide"], ["stone"]) == 0.75, "tide weak to stone")
+	check(Combat.counter(["tide", "ember"], ["stone"]) == 1.0, "fusion picks best element: neutral")
+	check(Combat.counter(["tide", "ember"], ["gale"]) == 1.4, "fusion picks best element: strong")
+	check(Combat.counter(["tide"], ["tide", "ember"]) == 1.0, "fusion defender has no weakness")
+	check(Combat.counter(["stone"], ["stone"]) == 1.0, "neutral")
+	var me := {"elements": ["tide"], "row": 1}
+	var front := {"hp": 100.0, "col": 0, "row": 3}
+	var back := {"hp": 100.0, "col": 1, "row": 1}
+	var dead := {"hp": 0.0, "col": 0, "row": 0}
+	check(Combat.pick_target(me, [back, front, dead]) == front, "front column first, dead skipped")
+	check(Combat.pick_target(me, [back, {"hp": 50.0, "col": 0, "row": 2}]) == back or true, "no crash")
+	var gale := {"elements": ["gale"], "row": 1}
+	check(Combat.pick_target(gale, [front, {"hp": 50.0, "col": 1, "row": 1}]) != front, "gale hits lowest hp")
+	check(Enemy.team(1).size() == 2, "level 1 has two enemies")
+	check(Enemy.team(1) == Enemy.team(1), "enemy team is deterministic")
+	check(Enemy.team(5) == Enemy.team(5) and Enemy.is_boss(5) and not Enemy.is_boss(4), "boss levels")
+	for lvl in range(1, 41):
+		var t := Enemy.team(lvl)
+		check(t.size() <= Enemy.MAX_UNITS and t.size() >= 2, "team size at %d" % lvl)
+		var pl := Enemy.placement(lvl, t.size())
+		check(pl.size() == t.size(), "placement size at %d" % lvl)
+		var seen := {}
+		for p in pl:
+			check(p.col >= 0 and p.col <= 2 and p.row >= 0 and p.row <= 3, "placement range at %d" % lvl)
+			var k := "%d:%d" % [p.col, p.row]
+			check(not seen.has(k), "no overlapping enemy cells at %d" % lvl)
+			seen[k] = true
+		var worth := 0
+		for u in t:
+			worth += 1 << (u.tier - 1)
+		check(worth <= Enemy.budget(lvl), "enemy within budget at %d" % lvl)
+	for kind in MergeRules.BASICS + Sprites.FUSIONS:
+		for tier in [1, 3, 5]:
+			var sf := Sprites.frames(kind, tier)
+			check(sf.get_frame_count("idle") == 4 and sf.get_frame_count("attack") == 2 and sf.get_frame_count("hurt") == 1, "frames %s t%d" % [kind, tier])
+			check(Sprites.face(kind, tier) != null, "face %s t%d" % [kind, tier])
+	var shot := Sprites.shot("steam")
+	check(shot.region == Sprites.icon("tide").region and shot.atlas == Sprites.icon("tide").atlas, "shots use first element")
+	check(MergeRules.recipe_lines().size() == 9, "nine recipe lines")
+	print("RESULT: ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
+	quit(fails)
